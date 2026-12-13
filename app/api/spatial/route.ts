@@ -1,5 +1,5 @@
-import { NextResponse } from 'next/server';
-import { Pool } from 'pg';
+import { NextResponse } from "next/server";
+import { Pool } from "pg";
 
 const globalForPg = globalThis as unknown as { pgPool?: Pool };
 
@@ -7,9 +7,13 @@ const pool =
   globalForPg.pgPool ??
   new Pool({
     connectionString: process.env.DATABASE_URL,
+    ssl: {
+      rejectUnauthorized: false,
+    },
+    options: "-c search_path=public,extensions",
   });
 
-if (process.env.NODE_ENV !== 'production') {
+if (process.env.NODE_ENV !== "production") {
   globalForPg.pgPool = pool;
 }
 
@@ -79,17 +83,26 @@ export async function GET() {
       ]);
 
     return NextResponse.json({
-      faskes: faskesRes.rows[0]?.geojson ?? { type: 'FeatureCollection', features: [] },
-      jangkauan: jangkauanRes.rows[0]?.geojson ?? { type: 'FeatureCollection', features: [] },
-      blankspot: blankspotRes.rows[0]?.geojson ?? { type: 'FeatureCollection', features: [] },
+      faskes: faskesRes.rows[0]?.geojson ?? {
+        type: "FeatureCollection",
+        features: [],
+      },
+      jangkauan: jangkauanRes.rows[0]?.geojson ?? {
+        type: "FeatureCollection",
+        features: [],
+      },
+      blankspot: blankspotRes.rows[0]?.geojson ?? {
+        type: "FeatureCollection",
+        features: [],
+      },
       top10: top10Res.rows,
       rekapKecamatan: rekapRes.rows,
     });
   } catch (error) {
-    console.error('Spatial API error:', error);
+    console.error("Spatial API error:", error);
     return NextResponse.json(
-      { error: 'Gagal memuat data spasial dari database' },
-      { status: 500 }
+      { error: "Gagal memuat data spasial dari database" },
+      { status: 500 },
     );
   }
 }

@@ -1,5 +1,5 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { Pool } from 'pg';
+import { NextRequest, NextResponse } from "next/server";
+import { Pool } from "pg";
 
 const globalForPg = globalThis as unknown as { pgPool?: Pool };
 
@@ -7,22 +7,31 @@ const pool =
   globalForPg.pgPool ??
   new Pool({
     connectionString: process.env.DATABASE_URL,
+    ssl: {
+      rejectUnauthorized: false,
+    },
+    options: "-c search_path=public,extensions",
   });
 
-if (process.env.NODE_ENV !== 'production') {
+if (process.env.NODE_ENV !== "production") {
   globalForPg.pgPool = pool;
 }
 
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
-  const lat = Number(searchParams.get('lat'));
-  const lng = Number(searchParams.get('lng'));
-  const radius = Number(searchParams.get('radius') ?? '2000');
+  const lat = Number(searchParams.get("lat"));
+  const lng = Number(searchParams.get("lng"));
+  const radius = Number(searchParams.get("radius") ?? "2000");
 
-  if (!Number.isFinite(lat) || !Number.isFinite(lng) || !Number.isFinite(radius) || radius <= 0) {
+  if (
+    !Number.isFinite(lat) ||
+    !Number.isFinite(lng) ||
+    !Number.isFinite(radius) ||
+    radius <= 0
+  ) {
     return NextResponse.json(
-      { error: 'Parameter koordinat tidak valid' },
-      { status: 400 }
+      { error: "Parameter koordinat tidak valid" },
+      { status: 400 },
     );
   }
 
@@ -42,7 +51,7 @@ export async function GET(request: NextRequest) {
           )
         ORDER BY d.namobj ASC;
         `,
-        [lng, lat, radius]
+        [lng, lat, radius],
       ),
       pool.query(
         `
@@ -55,7 +64,7 @@ export async function GET(request: NextRequest) {
         )
         ORDER BY namobj ASC;
         `,
-        [lng, lat, radius]
+        [lng, lat, radius],
       ),
       pool.query(
         `
@@ -70,7 +79,7 @@ export async function GET(request: NextRequest) {
         ORDER BY ST_Transform(geom, 4326)::geography <-> ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography
         LIMIT 1;
         `,
-        [lng, lat]
+        [lng, lat],
       ),
     ]);
 
@@ -78,7 +87,7 @@ export async function GET(request: NextRequest) {
       blankspotCount: blankspotRes.rows.length,
       blankspotNames: blankspotRes.rows.map((r) => String(r.namobj)),
       blankspotKeys: blankspotRes.rows.map(
-        (r) => `${String(r.namobj)}:${String(r.wadmkc)}`
+        (r) => `${String(r.namobj)}:${String(r.wadmkc)}`,
       ),
       totalDesaCount: totalDesaRes.rows.length,
       nearestFaskes: nearestFaskesRes.rows[0]
@@ -90,10 +99,10 @@ export async function GET(request: NextRequest) {
         : null,
     });
   } catch (error) {
-    console.error('Simulate API error:', error);
+    console.error("Simulate API error:", error);
     return NextResponse.json(
-      { error: 'Gagal menghitung simulasi jangkauan' },
-      { status: 500 }
+      { error: "Gagal menghitung simulasi jangkauan" },
+      { status: 500 },
     );
   }
 }
